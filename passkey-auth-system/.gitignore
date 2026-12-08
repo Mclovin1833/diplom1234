@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+server/generated/
+.pgpass
+*.pem
+*.key
+.DS_Store
