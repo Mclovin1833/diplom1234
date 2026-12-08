@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "sessions" ALTER COLUMN "idle_expires_at" SET DEFAULT CURRENT_TIMESTAMP + INTERVAL '30 minutes',
+ALTER COLUMN "expires_at" SET DEFAULT CURRENT_TIMESTAMP + INTERVAL '8 hours';

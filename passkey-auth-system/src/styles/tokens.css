@@ -1,0 +1,197 @@
+@font-face {
+  font-family: 'Manrope';
+  src: url('../assets/fonts/manrope-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/ibm-plex-mono-400-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/ibm-plex-mono-500-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --palette-blush: #f3eef5;
+  --palette-silver: #c9cbe0;
+  --palette-slate: #4f5d75;
+  --palette-grey: #33445f;
+  --palette-evergreen: #14213a;
+  --palette-seashell: #f7f8fc;
+  --palette-wheat: #e9d7ae;
+  --palette-powder: #a6bcc9;
+  --palette-french: #3e4b8e;
+  --palette-violet: #6a5a8c;
+
+  --palette-navy: #14213a;
+  --palette-midnight: #0e1626;
+  --palette-indigo: #4b4e8c;
+  --palette-lavender: #c9cbe0;
+  --palette-mist: #eef1f8;
+  --palette-porcelain: #f7f8fc;
+  --palette-rose: #8c3b5a;
+
+  --font-interface: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cascadia Mono', ui-monospace, monospace;
+
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --motion-fast: 140ms;
+  --motion-base: 220ms;
+  --motion-slow: 420ms;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f4f6fb;
+  --bg-accent: #e7ebf7;
+  --page-gradient: linear-gradient(
+    158deg,
+    var(--bg) 0%,
+    var(--bg-accent) 48%,
+    color-mix(in srgb, var(--bg) 88%, var(--info) 12%) 100%
+  );
+  --shell: #f8f9fd;
+  --surface: #fbfcfe;
+  --surface-raised: #f9fafd;
+  --surface-muted: #eef1f8;
+  --sidebar: #edf1f8;
+
+  --text: #33445f;
+  --text-strong: #14213a;
+  --text-muted: color-mix(in srgb, var(--palette-slate) 72%, var(--palette-porcelain));
+  --text-on-accent: var(--palette-porcelain);
+
+  --line: color-mix(in srgb, var(--palette-french) 20%, transparent);
+  --line-soft: color-mix(in srgb, var(--palette-french) 10%, transparent);
+  --line-strong: color-mix(in srgb, var(--palette-french) 32%, transparent);
+
+  --action: #243f6b;
+  --action-hover: #1a3156;
+  --action-text: var(--palette-porcelain);
+  --secondary: var(--palette-slate);
+  --secondary-text: var(--palette-porcelain);
+  --selected: var(--palette-french);
+  --selected-text: var(--palette-porcelain);
+  --selected-contrast: var(--palette-french);
+  --focus: var(--palette-french);
+  --hover: color-mix(in srgb, var(--palette-slate) 7%, transparent);
+
+  --neutral-badge-bg: color-mix(in srgb, var(--palette-slate) 8%, transparent);
+  --neutral-badge-text: var(--text);
+
+  --info: var(--palette-french);
+  --info-soft: color-mix(in srgb, var(--palette-french) 10%, transparent);
+  --success: #2e6f63;
+  --success-soft: color-mix(in srgb, var(--success) 10%, transparent);
+  --pending: var(--palette-wheat);
+  --pending-text: #4f3a1c;
+  --pending-line: #b9965a;
+  --danger: var(--palette-rose);
+  --danger-soft: color-mix(in srgb, var(--palette-rose) 10%, transparent);
+
+  --chart-password: #3f6a9a;
+  --chart-totp: #4b4e8c;
+  --chart-passkey: #7a5c9e;
+  --chart-success: #2e6f63;
+  --chart-failure: #8c3b5a;
+  --chart-cancelled: #b5883f;
+  --chart-expired: #4b4e8c;
+  --chart-error: #64748b;
+  --chart-grid: color-mix(in srgb, var(--palette-french) 14%, transparent);
+  --chart-track: color-mix(in srgb, var(--palette-french) 7%, var(--palette-mist));
+
+  --skeleton: color-mix(in srgb, var(--palette-french) 9%, var(--palette-mist));
+  --skeleton-shine: color-mix(in srgb, var(--palette-porcelain) 76%, var(--palette-mist));
+
+  --shadow-card: 0 1px 2px rgba(20, 33, 58, 0.05), 0 8px 22px rgba(20, 33, 58, 0.045);
+  --shadow-popover: 0 18px 44px rgba(20, 33, 58, 0.16);
+  --scrim: rgba(14, 22, 38, 0.38);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: var(--palette-midnight);
+  --bg-accent: #171f36;
+  --page-gradient: linear-gradient(
+    158deg,
+    var(--bg) 0%,
+    var(--bg-accent) 48%,
+    color-mix(in srgb, var(--bg-accent) 92%, var(--info) 8%) 100%
+  );
+  --shell: #111b2e;
+  --surface: #17223a;
+  --surface-raised: #1c2944;
+  --surface-muted: #121d33;
+  --sidebar: #0c1422;
+
+  --text: #d5deec;
+  --text-strong: #f3f6fc;
+  --text-muted: color-mix(in srgb, var(--palette-powder) 58%, var(--palette-lavender));
+  --text-on-accent: var(--palette-midnight);
+
+  --line: color-mix(in srgb, var(--palette-powder) 20%, transparent);
+  --line-soft: color-mix(in srgb, var(--palette-powder) 10%, transparent);
+  --line-strong: color-mix(in srgb, var(--palette-powder) 34%, transparent);
+
+  --action: #6d7fcc;
+  --action-hover: #8292da;
+  --action-text: var(--palette-midnight);
+  --secondary: #33445f;
+  --secondary-text: #eaf0fa;
+  --selected: #4b5a9c;
+  --selected-text: #f5f7ff;
+  --selected-contrast: #9aa9e3;
+  --focus: #b9c4ef;
+  --hover: color-mix(in srgb, var(--palette-powder) 8%, transparent);
+
+  --neutral-badge-bg: color-mix(in srgb, var(--palette-powder) 10%, transparent);
+  --neutral-badge-text: #d5deec;
+
+  --info: #b3beea;
+  --info-soft: color-mix(in srgb, #b3beea 11%, transparent);
+  --success: #7fc0b0;
+  --success-soft: color-mix(in srgb, #7fc0b0 12%, transparent);
+  --pending: var(--palette-wheat);
+  --pending-text: #201608;
+  --pending-line: var(--palette-wheat);
+  --danger: #f0a7be;
+  --danger-soft: color-mix(in srgb, #f0a7be 12%, transparent);
+
+  --chart-password: #7fa4d6;
+  --chart-totp: #8e8bd6;
+  --chart-passkey: #b7a0d6;
+  --chart-success: #7fc0b0;
+  --chart-failure: #e49ab3;
+  --chart-cancelled: #d8ba7e;
+  --chart-expired: #8e8bd6;
+  --chart-error: #9aa8bd;
+  --chart-grid: color-mix(in srgb, var(--palette-powder) 16%, transparent);
+  --chart-track: color-mix(in srgb, var(--palette-powder) 10%, transparent);
+
+  --skeleton: color-mix(in srgb, var(--palette-powder) 10%, transparent);
+  --skeleton-shine: color-mix(in srgb, var(--palette-powder) 16%, transparent);
+
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.2);
+  --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.42);
+  --scrim: rgba(0, 0, 0, 0.52);
+}

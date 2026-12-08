@@ -1,0 +1,333 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../server/generated/prisma"
+  runtime                = "nodejs"
+  engineType             = "client"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum AuthMethod {
+  PASSWORD
+  PASSWORD_TOTP
+  PASSKEY
+}
+
+enum ResearchAttemptOutcome {
+  SUCCESS
+  FAILURE
+  CANCELLED
+  EXPIRED
+  ERROR
+}
+
+enum ResearchErrorCategory {
+  INVALID_CREDENTIALS
+  INVALID_TOTP
+  INVALID_PASSKEY
+  RATE_LIMITED
+  USER_CANCELLED
+  EXPIRED_CHALLENGE
+  NETWORK_ERROR
+  SERVER_ERROR
+  OTHER
+}
+
+enum AuthenticatorDeviceType {
+  SINGLE_DEVICE
+  MULTI_DEVICE
+  UNKNOWN
+}
+
+enum AuthenticatorAttachment {
+  PLATFORM
+  CROSS_PLATFORM
+}
+
+enum AuthenticatorTransport {
+  USB
+  NFC
+  BLE
+  INTERNAL
+  HYBRID
+  CABLE
+  SMART_CARD
+}
+
+enum SessionRevocationReason {
+  LOGOUT
+  ROTATED
+  CREDENTIAL_CHANGED
+  USER_DISABLED
+  USER_DELETED
+  SECURITY_EVENT
+  ADMIN
+  EXPIRED
+  IDLE_TIMEOUT
+}
+
+enum SecurityEventOutcome {
+  SUCCESS
+  FAILURE
+  DENIED
+}
+
+enum SecurityEventType {
+  USER_REGISTERED
+  USER_DISABLED
+  USER_DELETED
+
+  LOGIN_SUCCEEDED
+  LOGIN_FAILED
+  LOGOUT_SUCCEEDED
+
+  SESSION_EXPIRED
+  SESSION_REVOKED
+  SESSION_ROTATED
+
+  PASSWORD_CHANGED
+
+  TOTP_ENROLLMENT_STARTED
+  TOTP_ENABLED
+  TOTP_DISABLED
+  TOTP_VERIFICATION_SUCCEEDED
+  TOTP_VERIFICATION_FAILED
+  RECOVERY_CODE_USED
+  RECOVERY_CODES_REGENERATED
+
+  PASSKEY_REGISTRATION_STARTED
+  PASSKEY_REGISTERED
+  PASSKEY_REGISTRATION_FAILED
+  PASSKEY_AUTHENTICATION_FAILED
+  PASSKEY_REVOKED
+  PASSKEY_COUNTER_ANOMALY
+
+  AUTH_RATE_LIMITED
+  CSRF_REJECTED
+}
+
+model User {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String     @unique @db.VarChar(320)
+  displayName  String?    @map("display_name") @db.VarChar(200)
+  passwordHash String?    @map("password_hash") @db.Text
+  status       UserStatus @default(ACTIVE)
+  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  passkeys               PasskeyCredential[]
+  enrollmentGrants       PasskeyEnrollmentGrant[]
+  registrationChallenges PasskeyRegistrationChallenge[]
+  totp                   TotpCredential?
+  totpLoginChallenges    TotpLoginChallenge[]
+  totpRecoveryCodes      TotpRecoveryCode[]
+  sessions               Session[]
+  securityEvents         SecurityEvent[]
+  researchExperiments    ResearchExperiment[]
+
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model PasskeyCredential {
+  id                      String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                  String                   @map("user_id") @db.Uuid
+  credentialId            Bytes                    @unique @map("credential_id")
+  publicKey               Bytes                    @map("public_key")
+  signCounter             BigInt                   @default(0) @map("sign_counter")
+  backupEligible          Boolean                  @default(false) @map("backup_eligible")
+  backupState             Boolean                  @default(false) @map("backup_state")
+  deviceType              AuthenticatorDeviceType  @default(UNKNOWN) @map("device_type")
+  authenticatorAttachment AuthenticatorAttachment? @map("authenticator_attachment")
+  transports              AuthenticatorTransport[] @default([])
+  aaguid                  Bytes?
+  label                   String?                  @db.VarChar(100)
+  createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt              DateTime?                @map("last_used_at") @db.Timestamptz(3)
+  revokedAt               DateTime?                @map("revoked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, revokedAt])
+  @@map("passkey_credentials")
+}
+
+model PasskeyEnrollmentGrant {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  Bytes     @unique @map("token_hash")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, consumedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("passkey_enrollment_grants")
+}
+
+model PasskeyRegistrationChallenge {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  challenge  Bytes     @unique @map("challenge")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, consumedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("passkey_registration_challenges")
+}
+
+model PasskeyAuthenticationChallenge {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  challenge  Bytes     @unique
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+
+  @@index([consumedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("passkey_authentication_challenges")
+}
+
+model TotpCredential {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String    @unique @map("user_id") @db.Uuid
+  secretCiphertext Bytes     @map("secret_ciphertext")
+  nonce            Bytes
+  authTag          Bytes     @map("auth_tag")
+  keyVersion       Int       @map("key_version")
+  enabled          Boolean   @default(false)
+  confirmedAt      DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  pendingExpiresAt DateTime? @map("pending_expires_at") @db.Timestamptz(3)
+  lastUsedStep     BigInt?   @map("last_used_step")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("totp_credentials")
+}
+
+model TotpLoginChallenge {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  tokenHash      Bytes     @unique @map("token_hash")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt     DateTime? @map("consumed_at") @db.Timestamptz(3)
+  failedAttempts Int       @default(0) @map("failed_attempts")
+  lastFailedAt   DateTime? @map("last_failed_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, consumedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("totp_login_challenges")
+}
+
+model TotpRecoveryCode {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  Bytes     @map("code_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, codeHash])
+  @@index([userId, usedAt])
+  @@map("totp_recovery_codes")
+}
+
+model Session {
+  id               String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String                   @map("user_id") @db.Uuid
+  tokenHash        Bytes                    @unique @map("token_hash")
+  authMethod       AuthMethod               @map("auth_method")
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt       DateTime                 @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  idleExpiresAt    DateTime                 @default(dbgenerated("CURRENT_TIMESTAMP + INTERVAL '30 minutes'")) @map("idle_expires_at") @db.Timestamptz(3)
+  expiresAt        DateTime                 @default(dbgenerated("CURRENT_TIMESTAMP + INTERVAL '8 hours'")) @map("expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime?                @map("revoked_at") @db.Timestamptz(3)
+  revocationReason SessionRevocationReason? @map("revocation_reason")
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  securityEvents SecurityEvent[]
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@index([idleExpiresAt])
+  @@map("sessions")
+}
+
+model SecurityEvent {
+  id         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String?              @map("user_id") @db.Uuid
+  sessionId  String?              @map("session_id") @db.Uuid
+  eventType  SecurityEventType    @map("event_type")
+  authMethod AuthMethod?          @map("auth_method")
+  outcome    SecurityEventOutcome
+  reasonCode String?              @map("reason_code") @db.VarChar(64)
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([eventType, createdAt])
+  @@map("security_events")
+}
+
+model ResearchExperiment {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  name       String     @db.VarChar(120)
+  authMethod AuthMethod @map("auth_method")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  attempts ResearchAttempt[]
+
+  @@unique([id, userId, authMethod])
+  @@index([userId, createdAt])
+  @@map("research_experiments")
+}
+
+model ResearchAttempt {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  experimentId    String                 @map("experiment_id") @db.Uuid
+  userId          String                 @map("user_id") @db.Uuid
+  authMethod      AuthMethod             @map("auth_method")
+  clientAttemptId String                 @map("client_attempt_id") @db.Uuid
+  startedAt       DateTime               @map("started_at") @db.Timestamptz(3)
+  completedAt     DateTime               @map("completed_at") @db.Timestamptz(3)
+  durationMs      Int                    @map("duration_ms")
+  outcome         ResearchAttemptOutcome
+  errorCategory   ResearchErrorCategory? @map("error_category")
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  experiment ResearchExperiment @relation(fields: [experimentId, userId, authMethod], references: [id, userId, authMethod], onDelete: Restrict)
+
+  @@unique([experimentId, clientAttemptId])
+  @@index([userId, completedAt])
+  @@index([userId, authMethod, completedAt])
+  @@index([experimentId, completedAt])
+  @@map("research_attempts")
+}
